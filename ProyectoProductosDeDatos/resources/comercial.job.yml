@@ -1,0 +1,71 @@
+resources:
+  jobs:
+    Job_Comercial:
+      name: Job_Comercial
+      description: 'Producto de datos Comercial: bronce, SCD2 de clientes y productos, ventas temporales y métricas de oro.'
+      email_notifications:
+        on_failure:
+          - andres.ca.herrera@hotmail.com
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      tasks:
+        - task_key: bronce
+          run_if: ALL_SUCCESS
+          notebook_task:
+            notebook_path: ../Comercial/resources/notebook/1.Nb_Bronce_Comercial.ipynb
+            base_parameters:
+              catalogo: comercial
+            source: WORKSPACE
+        - task_key: evaluar_carga
+          depends_on:
+            - task_key: bronce
+          run_if: ALL_SUCCESS
+          condition_task:
+            op: GREATER_THAN
+            left: '{{tasks.bronce.values.archivos_cargados}}'
+            right: '0'
+        - task_key: plata_clientes
+          depends_on:
+            - task_key: evaluar_carga
+              outcome: true
+          run_if: ALL_SUCCESS
+          notebook_task:
+            notebook_path: ../Comercial/resources/notebook/2.1.Nb_Plata_Clientes_SCD2.ipynb
+            base_parameters:
+              catalogo: comercial
+            source: WORKSPACE
+        - task_key: plata_productos
+          depends_on:
+            - task_key: evaluar_carga
+              outcome: true
+          run_if: ALL_SUCCESS
+          notebook_task:
+            notebook_path: ../Comercial/resources/notebook/2.2.Nb_Plata_Productos_SCD2.ipynb
+            base_parameters:
+              catalogo: comercial
+            source: WORKSPACE
+        - task_key: plata_ventas
+          depends_on:
+            - task_key: plata_clientes
+            - task_key: plata_productos
+          run_if: ALL_SUCCESS
+          notebook_task:
+            notebook_path: ../Comercial/resources/notebook/2.3.Nb_Plata_Ventas.ipynb
+            base_parameters:
+              catalogo: comercial
+            source: WORKSPACE
+        - task_key: oro
+          depends_on:
+            - task_key: plata_ventas
+          run_if: ALL_SUCCESS
+          notebook_task:
+            notebook_path: ../Comercial/resources/notebook/3.Nb_Oro_Comercial.ipynb
+            base_parameters:
+              catalogo: comercial
+            source: WORKSPACE
+      trigger:
+        pause_status: UNPAUSED
+        periodic:
+          interval: 1
+          unit: DAYS

@@ -1,0 +1,51 @@
+resources:
+  jobs:
+    Job_Telemetria:
+      name: Job_Telemetria
+      description: 'Producto de datos Telemetría: bronce, plata idempotente y oro con triggers de llegada de archivo.'
+      email_notifications:
+        on_failure:
+          - andres.ca.herrera@hotmail.com
+        no_alert_for_skipped_runs: false
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      tasks:
+        - task_key: config
+          run_if: ALL_SUCCESS
+          notebook_task:
+            notebook_path: ../Telemetria/resources/notebook/0.Nb_Configuracion.ipynb
+            base_parameters:
+              catalogo: telemetria
+            source: WORKSPACE
+        - task_key: bronce
+          depends_on:
+            - task_key: config
+          run_if: ALL_SUCCESS
+          notebook_task:
+            notebook_path: ../Telemetria/resources/notebook/1.Nb_Bronce_Telemetria.ipynb
+            base_parameters:
+              catalogo: telemetria
+            source: WORKSPACE
+        - task_key: plata
+          depends_on:
+            - task_key: bronce
+          run_if: ALL_SUCCESS
+          notebook_task:
+            notebook_path: ../Telemetria/resources/notebook/2.Nb_Plata_Telemetria.ipynb
+            base_parameters:
+              catalogo: telemetria
+            source: WORKSPACE
+        - task_key: oro
+          depends_on:
+            - task_key: plata
+          run_if: ALL_SUCCESS
+          notebook_task:
+            notebook_path: ../Telemetria/resources/notebook/3.Nb_Oro_Telemetria.ipynb
+            base_parameters:
+              catalogo: telemetria
+            source: WORKSPACE
+      triggers:
+        - pause_status: PAUSED
+          file_arrival:
+            url: /Volumes/telemetria/landing/eventos/
